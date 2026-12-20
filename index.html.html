@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Футбол: тотал і 1X2</title>
+<meta name="claude:search" content="Калькулятор футбольних матчів: з скрінів або відео запису екрана зчитує останні ігри команд і лінію тоталу (Betom), рахує очікувані голи, Over/Under і 1X2. Працює в браузері, дані нікуди не надсилаються.">
+<style>
+  :root{
+    --bg:#f4f5f2; --card:#ffffff; --ink:#15201a; --muted:#66726b; --line:#dfe3dd;
+    --accent:#0f7a4a; --accent-soft:#e3f3ea; --over:#c2410c; --over-soft:#fdeadd;
+    --under:#1d4ed8; --under-soft:#e4ecfd; --warn:#a16207; --warn-soft:#fdf3d6; --bad:#b91c1c; --bad-soft:#fde4e4;
+    --field:#fbfcfa;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#101512; --card:#171e1a; --ink:#e8efe9; --muted:#8e9b93; --line:#28322c;
+      --accent:#3ecf8e; --accent-soft:#15281f; --over:#fb923c; --over-soft:#2e1e12;
+      --under:#7aa2ff; --under-soft:#16203a; --warn:#facc15; --warn-soft:#2c2711; --bad:#f87171; --bad-soft:#331616;
+      --field:#131a16;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+  .wrap{max-width:1040px;margin:0 auto;padding:24px 16px 56px}
+  h1{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  input[type=text],input[type=number]{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;font-size:16px}
+  input:focus-visible,button:focus-visible,summary:focus-visible,.drop:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) button.primary{color:#07140d}}
+  .drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;background:var(--field)}
+  .drop.hover{border-color:var(--accent);background:var(--accent-soft)}
+  .drop b{display:block;font-size:16px}
+  .drop span{color:var(--muted);font-size:13.5px}
+  #file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+  .status{margin-top:10px;font-size:13.5px;color:var(--muted);min-height:20px}
+  .settings{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:14px}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  input.num{width:96px;font-variant-numeric:tabular-nums}
+  .sw{display:flex;align-items:center;gap:8px;font-size:13.5px}
+  .tools{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  table.sum{width:100%;border-collapse:collapse}
+  table.sum th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:0 6px 6px;font-weight:600}
+  table.sum td{padding:6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-weight:700;font-size:13px}
+  .pill.Over{background:var(--over-soft);color:var(--over)} .pill.Under{background:var(--under-soft);color:var(--under)}
+  .odds2{font-size:13px;line-height:1.5;white-space:nowrap} .odds2 .off{color:var(--muted)} .odds2 .on b{font-size:15px} .odds2 .on.Over{color:var(--over)} .odds2 .on.Under{color:var(--under)} .odds2 span{font-size:11px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+  .pill.na{background:var(--line);color:var(--muted)}
+  .mhead{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .mhead .title{flex:1 1 220px;min-width:0;font-weight:650}
+  input.odd{width:72px} input.line{width:90px} input.line.need{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .lineimg{height:30px;border-radius:6px;background:#171c1f}
+  .qline{display:flex;gap:6px;flex-wrap:wrap} .qline button{padding:6px 10px;font-size:13px}
+  table.sum td:first-child{max-width:46vw} .sumnames img{max-width:100%;height:22px;vertical-align:middle;border-radius:6px;background:#0b1220;margin-right:6px}
+  button.sumdel{padding:2px 8px;line-height:1.2;color:var(--muted)} button.sumdel:hover{color:var(--bad);border-color:var(--bad)}
+  .mnum{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 9px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:700px){.grid{grid-template-columns:1fr}}
+  .side h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .nameimg{display:block;max-width:100%;height:34px;object-fit:contain;object-position:left;background:#0b1220;border-radius:8px;margin-bottom:8px}
+  .r{display:flex;align-items:center;gap:6px;padding:3px 0}
+  .r input{width:58px;text-align:center;font-variant-numeric:tabular-nums}
+  .r input.bad{border-color:var(--bad);background:var(--bad-soft)}
+  .r .warn{font-size:12px;color:var(--warn)}
+  .chip{display:inline-block;width:22px;height:22px;border-radius:6px;text-align:center;line-height:22px;font-size:11px;font-weight:700}
+  .chip.W{background:var(--accent-soft);color:var(--accent)} .chip.D{background:var(--line);color:var(--muted)} .chip.L{background:var(--over-soft);color:var(--over)} .chip.N{background:transparent;color:var(--muted)}
+  .pred{display:flex;gap:16px;margin-top:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .pred b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .result{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:700px){.result{grid-template-columns:1fr 1fr}}
+  .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--field)}
+  .kpi .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+  .kpi .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .kpi .s{font-size:12.5px;color:var(--muted)}
+  .kpi.Over{background:var(--over-soft);border-color:transparent}.kpi.Over .v{color:var(--over)}
+  .kpi.Under{background:var(--under-soft);border-color:transparent}.kpi.Under .v{color:var(--under)}
+  .note{margin-top:10px;font-size:12.5px;color:var(--warn);background:var(--warn-soft);padding:6px 10px;border-radius:8px}
+  .empty{color:var(--muted);padding:10px 0}
+  details.card summary{cursor:pointer;font-weight:600}
+  .notes{color:var(--muted);font-size:13.5px}
+  .notes code{background:var(--field);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12.5px}
+  .notes ol{padding-left:20px;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Футбол: тотал і 1X2</h1>
+  <p class="sub">Закиньте скріни матчу (коефіцієнти, потім «Недавние матчи» господарів і гостей) — скрипт сам зчитає рахунки та лінію тоталу. Все працює офлайн у вашому браузері, дані нікуди не відправляються.</p>
+
+  <div class="card">
+    <label class="drop" id="drop" tabindex="0">
+      <b>Оберіть або перетягніть скріни чи відео</b>
+      <span>Можна багато одразу. Порядок для кожного матчу: коефіцієнти (вкладка «Тотал голов») → скрін господарів → скрін гостей. Також працює вставка (Ctrl/⌘+V). Відео (запис екрана): для кожного матчу покажіть екрани в тому ж порядку, тримаючи кожен ~1 с; у списку матчів дочекайтесь, щоб було видно 5 завершених ігор. Лінія й кф беруться з першого рядка (Betom).</span>
+      <input id="file" type="file" accept="image/*,video/*,.png,.jpg,.jpeg,.webp,.mp4,.mov" multiple>
+    </label>
+    <div class="status" id="status" role="status"></div>
+    <div class="settings">
+      <label class="f" title="0 = як у вихідному файлі (завжди 1 або 2). Якщо |різниця| менша за поріг — показує X">Поріг нічиєї (голи)
+        <input class="num" id="drawT" type="number" step="0.05" min="0" value="0"></label>
+      <label class="f" title="Очікувані голи = вага × середнє + (1 − вага) × тренд. 0% = лише тренд (як було), 100% = лише середнє">Вага середнього (%)
+        <input class="num" id="wAvg" type="number" step="10" min="0" max="100" value="70"></label>
+      <label class="sw"><input type="checkbox" id="clamp" checked> Прогноз голів не нижче 0</label>
+      <div class="tools">
+        <button id="addManual" type="button">+ Матч вручну</button>
+        <button id="clearAll" type="button">Очистити все</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="sumCard" style="display:none">
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+      <b>Підсумок</b>
+      <button class="primary" id="copyAll" type="button" style="margin-left:auto">Копіювати все</button>
+    </div>
+    <div style="overflow-x:auto"><table class="sum"><thead><tr><th>Матч</th><th>Кф</th><th>Over / Under</th><th>1X2</th><th></th></tr></thead><tbody id="sumBody"></tbody></table></div>
+  </div>
+
+  <div id="matches"></div>
+
+  <details class="card">
+    <summary>Основа за лінією букмекера (блок «Osnova» з файлу)</summary>
+    <div class="settings" style="margin-top:12px">
+      <label class="f">Фора (AH) господарів<input class="num" id="ah" type="number" step="0.25" value="0"></label>
+      <label class="f">Тотал<input class="num" id="tot" type="number" step="0.25" value="2.5"></label>
+    </div>
+    <div class="result" id="osnova" style="grid-template-columns:repeat(2,minmax(0,200px))"></div>
+    <p class="notes">Фора від’ємна — фаворит господарі. У вихідному файлі цей блок нікуди далі не підставляється.</p>
+  </details>
+
+  <details class="card">
+    <summary>Як це працює</summary>
+    <div class="notes">
+      <ol>
+        <li><b>Зчитування скрінів.</b> Скрипт знаходить кольорові кружечки результату (В/П/Н) і зчитує два рахунки FT біля кожного. Цифри в застосунку «сегментні», тому розпізнаються без OCR. Забито/пропущено визначаються з кольору кружечка. Майбутні матчі (без кружечка) ігноруються. Господарі/гості визначаються за тим, яка кнопка з назвою команди підсвічена на скріні.</li>
+        <li>Якщо цифру не розпізнано або вона суперечить кольору кружечка — поле підсвічується, виправте вручну.</li>
+        <li><code>TREND</code> (лінійна регресія) по матчах від найстарішого до найновішого дає прогноз за трендом; його змішують із простим середнім (за замовчуванням 70% середнє + 30% тренд), бо тренд сам по собі дуже шумний.</li>
+        <li>Очікувані голи господарів = <code>СЕРЕДНЄ(забиті господарів; пропущені гостей)</code>, гостей = <code>СЕРЕДНЄ(пропущені господарів; забиті гостей)</code>.</li>
+        <li>Тотал = сума; <code>Over</code>, якщо тотал &gt; лінії, інакше <code>Under</code>. Переможець: <code>1</code>, якщо очікувані голи господарів більші, інакше <code>2</code> (опційно X за порогом).</li>
+      </ol>
+    </div>
+  </details>
+</div>
+
+<script>
+/* =================== математика (як в Excel) =================== */
+function trend(ys){
+  const n = ys.length; if(n < 2) return null;
+  const mx = (n-1)/2, my = ys.reduce((a,b)=>a+b,0)/n;
+  let sxy=0, sxx=0;
+  ys.forEach((y,i)=>{ sxy += (i-mx)*(y-my); sxx += (i-mx)*(i-mx); });
+  const b = sxy/sxx; return my - b*mx + b*n;           // значення в x = n
+}
+/* змішана оцінка: w·середнє + (1−w)·тренд (тренд сам по собі дуже шумний) */
+function est(ys,w){
+  const t=trend(ys); if(t==null) return null;
+  const m=ys.reduce((a,b)=>a+b,0)/ys.length;
+  return w*m+(1-w)*t;
+}
+/* rows: від новіших до старіших, {f,a} забито/пропущено */
+function series(rows){
+  return rows.filter(r=>Number.isFinite(r.f)&&Number.isFinite(r.a)).slice().reverse();
+}
+function predictRows(homeRows, awayRows, line, drawT, clamp, w=0.7){
+  const H = series(homeRows), A = series(awayRows);
+  const c = v => (v!=null && clamp) ? Math.max(0,v) : v;
+  const hFor=c(est(H.map(x=>x.f),w)), hAg=c(est(H.map(x=>x.a),w));
+  const aFor=c(est(A.map(x=>x.f),w)), aAg=c(est(A.map(x=>x.a),w));
+  if([hFor,hAg,aFor,aAg].some(v=>v==null)) return {ok:false,H,A};
+  const homeExp=(hFor+aAg)/2, awayExp=(hAg+aFor)/2, total=homeExp+awayExp, delta=homeExp-awayExp;
+  let winner = homeExp>awayExp ? "1":"2";
+  if(drawT>0 && Math.abs(delta)<drawT) winner="X";
+  const hasLine = Number.isFinite(line);
+  return {ok:true,H,A,hFor,hAg,aFor,aAg,homeExp,awayExp,total,delta,winner,hasLine,line,
+          ou: hasLine ? (total>line?"Over":"Under") : null};
+}
+function osnova(ah,total){
+  const abs=Math.abs(ah), base=(total-abs-0.5-0.5)/2;
+  const t1 = ah<0 ? base+abs : base, t2 = ah<0 ? base : base+abs;
+  const fix=v=>Number.isInteger(v)?v+0.5:v;
+  return {t1:fix(t1),t2:fix(t2)};
+}
+
+/* =================== зчитування скрінів =================== */
+const W0 = 1170;                                 // усі скріни нормалізуються до цієї ширини
+const SEG = {'0':'abcdef','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg'};
+
+function toCanvas(img){
+  const s = W0/img.naturalWidth, c = document.createElement('canvas');
+  c.width = W0; c.height = Math.round(img.naturalHeight*s);
+  c.getContext('2d',{willReadFrequently:true}).drawImage(img._bm||img,0,0,c.width,c.height);
+  return c;
+}
+function runs(flags, gap){                       // послідовності true з допуском проміжку
+  const out=[]; let s=-1,p=-1;
+  for(let i=0;i<flags.length;i++){
+    if(!flags[i]) continue;
+    if(s<0){s=p=i;} else if(i-p>gap){out.push([s,p]);s=i;} p=i;
+  }
+  if(s>=0) out.push([s,p]); return out;
+}
+function glyphDigit(m, w, h){                    // m: Uint8Array w*h (bbox)
+  if(w < 0.55*h) return '1';
+  const hz=(y0,y1,x0,x1)=>{ let best=0;
+    for(let y=Math.floor(y0*h);y<Math.max(Math.floor(y0*h)+1,Math.ceil(y1*h));y++){
+      let k=0,t=0; for(let x=Math.floor(x0*w);x<Math.ceil(x1*w);x++){t++; k+=m[y*w+x];} best=Math.max(best,k/t);} return best>0.7; };
+  const vt=(y0,y1,x0,x1)=>{ let best=0;
+    for(let x=Math.floor(x0*w);x<Math.max(Math.floor(x0*w)+1,Math.ceil(x1*w));x++){
+      let k=0,t=0; for(let y=Math.floor(y0*h);y<Math.ceil(y1*h);y++){t++; k+=m[y*w+x];} best=Math.max(best,k/t);} return best>0.7; };
+  const on = {a:hz(0,.12,.25,.75), b:vt(.18,.42,.8,1), c:vt(.72,.92,.8,1), d:hz(.88,1,.25,.75),
+              e:vt(.72,.92,0,.2), f:vt(.18,.42,0,.2), g:hz(.38,.7,.25,.75)};
+  const key = Object.keys(on).filter(k=>on[k]).join('');
+  let best='?', bd=9;
+  for(const [d,pat] of Object.entries(SEG)){
+    let dist=0; for(const k of 'abcdefg') dist += (pat.includes(k)!==on[k]) ? 1:0;
+    if(dist<bd){bd=dist;best=d;}
+  }
+  return bd<=1 ? best : '?';
+}
+function readNumber(px, W, x0, x1, y0, y1){      // читає число (1–2 цифри) з яскравих пікселів
+  const bright=(x,y)=>{const i=(y*W+x)*4,r=px[i],g=px[i+1],b=px[i+2];
+    return (r+g+b)/3>170 && Math.max(r,g,b)-Math.min(r,g,b)<70;};
+  const cols=[]; for(let x=x0;x<x1;x++){let k=0;for(let y=y0;y<y1;y++) if(bright(x,y)){k=1;break;} cols.push(k);}
+  const gl = runs(cols,3).filter(([a,b])=>b-a>=3);
+  if(!gl.length||gl.length>3) return NaN;
+  let s='';
+  for(const [a,b] of gl){
+    let top=1e9,bot=-1; for(let y=y0;y<y1;y++){for(let x=x0+a;x<=x0+b;x++) if(bright(x,y)){top=Math.min(top,y);bot=Math.max(bot,y);break;}}
+    const w=b-a+1,h=bot-top+1; const m=new Uint8Array(w*h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++) m[y*w+x]=bright(x0+a+x,top+y)?1:0;
+    s += glyphDigit(m,w,h);
+  }
+  return s.includes('?') ? NaN : parseInt(s,10);
+}
+
+/* ---------- лінія тоталу зі скріна коефіцієнтів ---------- */
+const GW=12, GH=18;
+function glyphVec(m,w,h){                          // зменшення гліфа до сітки 12×18 (усереднення площі)
+  const v=new Float32Array(GW*GH);
+  for(let gy=0;gy<GH;gy++){const y0=gy*h/GH,y1=(gy+1)*h/GH;
+    for(let gx=0;gx<GW;gx++){const x0=gx*w/GW,x1=(gx+1)*w/GW; let sum=0,area=0;
+      for(let y=Math.floor(y0);y<Math.ceil(y1);y++){const wy=Math.min(y+1,y1)-Math.max(y,y0);
+        for(let x=Math.floor(x0);x<Math.ceil(x1);x++){const wx=Math.min(x+1,x1)-Math.max(x,x0); sum+=m[y*w+x]*wy*wx; area+=wy*wx;}}
+      v[gy*GW+gx]=area?sum/area:0;}}
+  return v;
+}
+let TPL=null;
+const SEEDS=[{ch:"3",asp:0.615,v:[0,0,0.231,0.308,0.308,0.827,0.827,0.308,0.308,0,0,0,0,0.308,0.904,1,1,1,1,1,1,0.615,0.308,0,0.231,0.962,1,0.596,0.077,0.077,0.077,0.077,0.596,1,0.615,0.058,0.654,1,0.596,0,0,0,0,0,0,1,1,0.25,0.846,0.846,0.212,0,0,0,0,0,0,1,1,0.25,0,0,0,0,0,0,0,0,0,1,1,0.25,0,0,0,0,0,0,0,0,0.058,1,0.962,0.231,0,0,0,0,0,0,0,0.192,0.846,0.904,0.308,0,0,0,0,0.173,0.692,0.692,0.692,0.846,1,0.231,0,0,0,0,0,0.173,0.692,0.692,0.692,0.846,1,0.308,0.154,0,0,0,0,0,0,0,0,0.192,0.385,1,0.808,0.154,0,0,0,0,0,0,0,0,0,0.827,1,0.25,0,0,0,0,0,0,0,0,0,0.25,1,0.654,0.154,0.154,0.038,0,0,0,0,0,0,0.365,1,0.885,1,1,0.25,0,0,0,0,0,0,1,1,0.25,0.423,1,0.827,0.077,0.038,0,0,0.038,0.596,1,0.962,0.231,0.154,0.808,1,1,0.692,0.385,0.385,0.692,1,0.904,0.308,0,0,0.154,0.308,1,1,1,1,1,0.481,0.231,0,0]},{ch:"/",asp:0.444,v:[0,0,0,0,0,0,0,0,0,0.333,1,1,0,0,0,0,0,0,0,0,0,1,1,0.333,0,0,0,0,0,0,0,0,0.333,1,1,0,0,0,0,0,0,0,0,0,1,1,0.333,0,0,0,0,0,0,0,0,0.333,1,1,0,0,0,0,0,0,0,0,0,1,1,0.333,0,0,0,0,0,0,0,0,1,1,0.667,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,1,1,0.667,0,0,0,0,0,0,0,0,0.667,1,1,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0.667,1,1,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0.667,1,1,0,0,0,0,0,0,0,0,0.333,1,1,0,0,0,0,0,0,0,0,0,1,1,0.333,0,0,0,0,0,0,0,0,0.333,1,1,0,0,0,0,0,0,0,0,0,1,1,0.333,0,0,0,0,0,0,0,0,0]},{ch:"5",asp:0.6,v:[0,0.4,1,1,1,1,1,1,1,1,1,0.2,0.112,0.736,1,0.552,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.088,0.2,1,1,0.2,0,0,0,0,0,0,0,0,0.2,1,1,0.2,0,0,0,0,0,0,0,0,0.2,1,1,0.2,0,0,0,0,0,0,0,0,0.2,1,1,0.2,0,0,0,0,0,0,0,0,0.2,1,1,0.616,0.52,0.52,0.52,0.52,0.416,0,0,0,0.2,1,1,1,0.92,0.92,0.92,0.984,0.96,0.8,0.368,0.016,0.488,1,1,0.712,0,0,0,0.512,0.712,1,1,0.2,0.36,0.36,0.36,0.072,0,0,0,0,0.2,1,1,0.712,0,0,0,0,0,0,0,0,0.016,0.448,1,1,0,0,0,0,0,0,0,0,0,0.4,1,1,0,0,0,0,0,0,0,0,0,0.4,1,1,0.32,0.32,0.128,0,0,0,0,0,0,0.4,1,1,1,1,0.4,0,0,0,0,0,0.12,0.76,1,0.52,0.296,1,0.928,0.304,0,0,0,0.128,0.328,1,0.904,0.168,0.112,0.736,1,1,0.44,0.44,0.44,0.888,1,0.824,0.224,0,0,0.112,0.28,0.856,1,1,1,1,0.856,0.168,0,0]},{ch:"4",asp:0.72,v:[0,0,0,0,0,0,0.093,0.76,1,1,0,0,0,0,0,0,0,0,0.333,1,1,1,0,0,0,0,0,0,0,0.08,0.893,1,1,1,0,0,0,0,0,0,0,0.667,1,0.733,1,1,0,0,0,0,0,0,0.227,0.893,0.773,0.107,1,1,0,0,0,0,0,0,0.973,1,0.027,0,1,1,0,0,0,0,0,0.347,1,0.653,0,0,1,1,0,0,0,0,0.267,0.933,0.733,0.067,0,0,1,1,0,0,0,0,0.573,1,0.427,0,0,0,1,1,0,0,0,0,1,0.573,0,0,0,0,1,1,0,0,0.067,0.68,0.933,0.267,0,0,0,0,1,1,0,0,0.333,1,0.667,0,0,0,0,0.32,1,1,0,0,0.84,1,0.92,0.76,0.76,0.76,0.76,0.92,1,1,0.76,0.76,0.68,0.68,0.68,0.68,0.68,0.68,0.68,0.68,1,1,0.68,0.68,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,1,0,0]}];
+function buildTemplates(){                          // шаблони цифр з шрифтів пристрою (офлайн, через canvas)
+  if(TPL) return TPL; TPL=[];
+  const fonts=['Roboto','"Helvetica Neue"','Arial','system-ui','sans-serif'], weights=[400,500,600,700];
+  const cv=document.createElement('canvas'); cv.width=170; cv.height=170;
+  const cx=cv.getContext('2d',{willReadFrequently:true});
+  for(const f of fonts)for(const wt of weights)for(const ch of '0123456789/'){
+    cx.fillStyle='#fff'; cx.fillRect(0,0,170,170); cx.fillStyle='#000';
+    cx.font=`${wt} 100px ${f}`; cx.textBaseline='alphabetic'; cx.fillText(ch,30,115);
+    const d=cx.getImageData(0,0,170,170).data; let x0=170,x1=-1,y0=170,y1=-1;
+    for(let y=0;y<170;y++)for(let x=0;x<170;x++) if(d[(y*170+x)*4]<128){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+    if(x1<0) continue;
+    const w=x1-x0+1,h=y1-y0+1,m=new Uint8Array(w*h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++) m[y*w+x]=d[((y0+y)*170+x0+x)*4]<128?1:0;
+    TPL.push({ch,v:glyphVec(m,w,h),asp:w/h,k:1});
+  }
+  for(const sd of SEEDS) TPL.push({ch:sd.ch,v:Float32Array.from(sd.v),asp:sd.asp,k:0.9});
+  return TPL;
+}
+function classifyGlyph(m,w,h,only){
+  const v=glyphVec(m,w,h), asp=w/h; let best='?',bd=1e9;
+  for(const t of buildTemplates()){
+    if(only && !only.includes(t.ch)) continue;
+    let d=0; for(let i=0;i<v.length;i++){const q=v[i]-t.v[i]; d+=q*q;}
+    d=(d/v.length + 0.35*Math.pow(Math.log(asp/t.asp),2))*t.k;
+    if(d<bd){bd=d;best=t.ch;}
+  }
+  return {ch:best,d:bd,v,asp};
+}
+const isOrangeTxt=(r,g,b)=>r>200&&g>100&&g<215&&b<130;
+const LINE_RE=/^\d{1,2}(\.(5|0|25|75))?(\/\d{1,2}(\.(5|0|25|75))?)?$/, ODDS_RE=/^\d{1,2}\.\d{2}$/;
+const isWhiteTxt=(r,g,b)=>(r+g+b)/3>150&&Math.max(r,g,b)-Math.min(r,g,b)<60;
+function readLineStrip(px,W,y0,y1,dump,x0=380,x1=640,isTxt=isOrangeTxt,re=LINE_RE){   // читає текст у рядку таблиці
+  const cols=[];
+  for(let x=x0;x<x1;x++){let k=0;for(let y=y0;y<=y1;y++){const i=(y*W+x)*4; if(isTxt(px[i],px[i+1],px[i+2])){k=1;break;}} cols.push(k);}
+  const gl=runs(cols,2).filter(([a,b])=>b-a>=1);
+  if(!gl.length||gl.length>9) return null;
+  const G=gl.map(([a,b])=>{let top=1e9,bot=-1;
+    for(let y=y0;y<=y1;y++)for(let x=x0+a;x<=x0+b;x++){const i=(y*W+x)*4; if(isTxt(px[i],px[i+1],px[i+2])){top=Math.min(top,y);bot=Math.max(bot,y);break;}}
+    const w=b-a+1,h=bot-top+1,m=new Uint8Array(w*h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((top+y)*W+x0+a+x)*4; m[y*w+x]=isTxt(px[i],px[i+1],px[i+2])?1:0;}
+    return {w,h,m};});
+  const Hmax=Math.max(...G.map(g=>g.h));
+  let out='', afterSep=false;
+  for(const g of G){
+    if(g.h<0.45*Hmax){ out+='.'; afterSep=true; continue; }
+    const c=classifyGlyph(g.m,g.w,g.h, afterSep?'0123456789':'0123456789/');
+    if(dump) dump.push({ch:c.ch,d:c.d,v:Array.from(c.v),asp:c.asp});
+    out+=c.ch; afterSep=false;
+  }
+  return re.test(out) ? out : null;
+}
+function analyzeOdds(px,W,H,canvas){
+  /* вкладка «Тотал голов» — активна синя «пілюля» потрібної ширини (від прокрутки не залежить) */
+  const a0=Math.floor(H*0.3), a1=Math.floor(H*0.65), flag=[];
+  const blue=i=>px[i]<70&&px[i+1]<110&&px[i+2]>170;
+  for(let y=a0;y<a1;y++){let k=0;for(let x=0;x<W;x++) if(blue((y*W+x)*4)) k++; flag.push(k>60);}
+  const rr=runs(flag,12).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0];
+  let tab='unknown';
+  if(rr&&rr[1]-rr[0]>50){
+    let mn=W,mx=0; for(let y=a0+rr[0];y<=a0+rr[1];y++)for(let x=0;x<W;x++) if(blue((y*W+x)*4)){mn=Math.min(mn,x);mx=Math.max(mx,x);}
+    const bw=(mx-mn+1)/W*1170;                      // ширина кнопки: «Тотал голов» ≈ 275, фора ≈ 345, кутові ≈ 303, 1X2 ≈ 147
+    tab = bw>=255&&bw<=292 ? 'total' : 'other';
+  }
+  /* оранжева смужка зліва = рядок «Коэффициенты перед матчем» */
+  const flagO=new Array(H).fill(false);
+  for(let y=0;y<H;y++){let k=0;for(let x=364;x<382;x++){const i=(y*W+x)*4,r=px[i],g=px[i+1],b=px[i+2];
+    if(r>230&&g>160&&g<215&&b>50&&b<140) k++;} flagO[y]=k>=2;}
+  const bars=runs(flagO,3).filter(([a,b])=>b-a>=80&&b-a<=115);
+  if(!bars.length) return null;
+  const vals=[];
+  for(const [y0,y1] of bars){
+    const t=readLineStrip(px,W,y0+4,y1-4);
+    if(t!=null){
+      const ov=readLineStrip(px,W,y0+4,y1-4,null,612,818,isWhiteTxt,ODDS_RE);   // колонка «Больше»
+      const un=readLineStrip(px,W,y0+4,y1-4,null,838,1040,isWhiteTxt,ODDS_RE);  // колонка «Меньше»
+      vals.push({t,y0,y1,over:ov?parseFloat(ov):null,under:un?parseFloat(un):null});
+    }
+  }
+  if(!vals.length) return {tab, line:null, img:null};
+  const ref=vals[0];                               // Betom — перший рядок таблиці
+  if(ref.y0!==bars[0][0]) return {tab, line:null, img:null};   // перший рядок не прочитався — не підміняємо іншим букмекером
+  const nc=document.createElement('canvas'); const cw=240,ch=Math.min(60,ref.y1-ref.y0);
+  nc.width=cw; nc.height=ch;
+  nc.getContext('2d').drawImage(canvas,380,Math.round((ref.y0+ref.y1)/2-ch/2),cw,ch,0,0,cw,ch);
+  const ok=v=>v!=null&&v>1&&v<30?v:null;
+  return {tab, line:ref.t, img:nc.toDataURL('image/png'), all:vals.map(v=>v.t), over:ok(ref.over), under:ok(ref.under)};
+}
+
+function analyze(canvas){
+  const W=canvas.width,H=canvas.height, ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const px=ctx.getImageData(0,0,W,H).data;
+  /* 1) кружечки результату у правій колонці */
+  const bx0=1040,bx1=1125, cls={G:new Array(H).fill(false),R:new Array(H).fill(false),A:new Array(H).fill(false)};
+  for(let y=0;y<H;y++){
+    let g=0,r=0,a=0;
+    for(let x=bx0;x<bx1;x++){const i=(y*W+x)*4,R=px[i],G=px[i+1],B=px[i+2];
+      if(G>150&&R<130&&B<130) g++; else if(R>190&&G<110&&B<110) r++; else if(R>220&&G>150&&B<100) a++;}
+    cls.G[y]=g>5; cls.R[y]=r>5; cls.A[y]=a>5;
+  }
+  const chips=[];
+  for(const [k,res] of [['G','W'],['R','L'],['A','D']])
+    for(const [s,e] of runs(cls[k],3)) if(e-s>=44&&e-s<=66){
+      const cy=Math.round((s+e)/2); let ok=false;
+      for(const dy of [-18,18,-16,16,-20,20]){   // хорда круга ≈ 40 px; літера в центрі може її перерізати — пробуємо кілька
+        const yy=cy+dy; let cnt=0,run=0,best=0;
+        for(let x=1000;x<W;x++){const i=(yy*W+x)*4,R=px[i],G=px[i+1],B=px[i+2];
+          const hit = k==='G'?(G>150&&R<130&&B<130):k==='R'?(R>190&&G<110&&B<110):(R>220&&G>150&&B<100);
+          if(hit){cnt++;run++;best=Math.max(best,run);} else run=0;}
+        if(best>=28&&best<=52&&cnt<=best+4){ok=true;break;}
+      }
+      if(ok) chips.push({res,cy});
+    }
+  chips.sort((a,b)=>a.cy-b.cy);
+  const rows=chips.map(c=>{
+    const y0=Math.max(0,c.cy-70), y1=Math.min(H,c.cy+70);
+    const flag=[]; for(let y=y0;y<y1;y++){let k=0;for(let x=895;x<1005;x++){const i=(y*W+x)*4;
+      if((px[i]+px[i+1]+px[i+2])/3>170&&Math.max(px[i],px[i+1],px[i+2])-Math.min(px[i],px[i+1],px[i+2])<70){k=1;break;}} flag.push(k);}
+    const lines=runs(flag,3).filter(([a,b])=>b-a>=18&&b-a<=45);
+    let top=NaN,bot=NaN;
+    if(lines.length>=2){
+      top=readNumber(px,W,895,1005,y0+lines[0][0]-2,y0+lines[0][1]+3);
+      bot=readNumber(px,W,895,1005,y0+lines[1][0]-2,y0+lines[1][1]+3);
+    }
+    return {res:c.res,top,bot};
+  });
+  /* 2) яка кнопка з назвою команди активна (синя «пілюля») */
+  let role='other', nameImg=null, nameH=0;
+  if(rows.length>=1){
+    const lim=Math.floor(H*0.4), flag=new Array(lim).fill(false);
+    const isBlue=(i)=>px[i]<70&&px[i+1]<110&&px[i+2]>170;
+    for(let y=0;y<lim;y++){let k=0;for(let x=0;x<W;x++) if(isBlue((y*W+x)*4)) k++; flag[y]=k>60;}
+    const rr=runs(flag,12).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0];
+    if(rr && rr[1]-rr[0]>50){
+      let mn=W,mx=0; for(let y=rr[0];y<=rr[1];y++)for(let x=0;x<W;x++) if(isBlue((y*W+x)*4)){mn=Math.min(mn,x);mx=Math.max(mx,x);}
+      const cx=(mn+mx)/2/W;
+      role = cx<0.33 ? 'h2h' : cx<0.7 ? 'home' : 'away';
+      const nc=document.createElement('canvas'); nc.width=mx-mn+1; nc.height=rr[1]-rr[0]+1;
+      nc.getContext('2d').drawImage(canvas,mn,rr[0],nc.width,nc.height,0,0,nc.width,nc.height);
+      nameImg = nc.toDataURL('image/png'); nameH = nc.height;
+    } else role='unknown';
+  }
+  const odds = rows.length ? null : analyzeOdds(px,W,H,canvas);
+  return {rows, role, nameImg, nameH, odds};
+}
+function rowsToScores(rows){
+  return rows.map(r=>{
+    let f=NaN,a=NaN,warn='';
+    if(Number.isFinite(r.top)&&Number.isFinite(r.bot)){
+      const hi=Math.max(r.top,r.bot), lo=Math.min(r.top,r.bot);
+      if(r.res==='W'){f=hi;a=lo; if(hi===lo) warn='рахунок рівний, а кружечок — перемога';}
+      else if(r.res==='L'){f=lo;a=hi; if(hi===lo) warn='рахунок рівний, а кружечок — поразка';}
+      else {f=r.top;a=r.bot; if(r.top!==r.bot) warn='кружечок — нічия, а рахунок різний';}
+    } else warn='цифру не розпізнано';
+    return {res:r.res,f,a,warn};
+  });
+}
+
+/* =================== стан та інтерфейс =================== */
+const NROWS = 5;
+const $ = id=>document.getElementById(id);
+let matches = [];          // {name,line,home:{rows,nameImg},away:{rows,nameImg},notes:[]}
+const blankRows = ()=>Array.from({length:NROWS},()=>({res:'N',f:NaN,a:NaN,warn:''}));
+const newMatch = ()=>({name:'',line:'',lineImg:null,lineTab:'',oOver:'',oUnder:'',home:{rows:blankRows(),nameImg:null,has:false},away:{rows:blankRows(),nameImg:null,has:false},notes:[]});
+const fmt=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toFixed(d);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const valOf=v=>Number.isFinite(v)?v:'';
+
+function fillSide(side, rows, nameImg){
+  const sc = rowsToScores(rows).slice(0,NROWS);
+  side.rows = sc.concat(blankRows()).slice(0,NROWS);
+  side.nameImg = nameImg; side.has = true;
+}
+function applyOdds(m,o){
+  m.line=String(o.line); m.lineImg=o.img;
+  m.oOver=o.over!=null?o.over.toFixed(2):''; m.oUnder=o.under!=null?o.under.toFixed(2):'';
+}
+function groupResults(res){
+  const out=[]; let cur=null; const skipped=[]; let pending=null;
+  res.forEach((r,idx)=>{
+    if(r.odds && !r.rows.length){
+      if(r.odds.tab==='other'){skipped.push(`#${idx+1}: це не вкладка «Тотал голов» — лінію не взято`);return;}
+      if(r.odds.line){ pending=r.odds; } else skipped.push(`#${idx+1}: лінію не вдалося прочитати — введіть вручну`);
+      return;
+    }
+    if(r.err){skipped.push(`#${idx+1}: ${typeof r.err==='string'?r.err:'не вдалося відкрити файл (HEIC? зробіть звичайний скріншот)'}`);return;}
+    if(!r.rows.length || r.role==='other'){skipped.push(`#${idx+1}: немає списку матчів`);return;}
+    if(r.role==='h2h'){skipped.push(`#${idx+1}: вкладка «Личные встречи» — пропущено`);return;}
+    if(r.role==='unknown'){skipped.push(`#${idx+1}: не вдалося визначити, чий це список`);return;}
+    const key=r.role;
+    if(!cur || cur[key].has){cur=newMatch();out.push(cur);
+      if(pending){applyOdds(cur,pending);pending=null;}}
+    fillSide(cur[key], r.rows, r.nameImg);
+  });
+  if(pending && out.length && !out[out.length-1].line)applyOdds(out[out.length-1],pending);
+  return {out,skipped};
+}
+
+/* ===== відео → кадри → ті самі зчитувачі, що й для скрінів ===== */
+async function videoToResults(file,onProg){
+  /* iOS/Safari не вантажить відео, якщо воно не в DOM і не «запущене» — тому вставляємо поза екраном і на мить граємо без звуку */
+  const v=document.createElement('video'); v.muted=true; v.defaultMuted=true; v.playsInline=true; v.preload='auto';
+  v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline',''); v.setAttribute('muted','');
+  v.style.cssText='position:fixed;left:-9999px;top:0;width:4px;height:4px;opacity:0;pointer-events:none';
+  document.body.appendChild(v);
+  onProg(-1,0);
+  const attach=src=>new Promise((ok,no)=>{
+    const t=setTimeout(()=>no(new Error('timeout, readyState '+v.readyState)),15000);
+    const f=()=>{ if(v.readyState>=2&&isFinite(v.duration)&&v.videoWidth){clearTimeout(t);ok();} };
+    v.addEventListener('loadeddata',f); v.addEventListener('canplay',f);
+    v.addEventListener('loadedmetadata',()=>{ const pr=v.play(); if(pr&&pr.then) pr.then(()=>v.pause()).catch(()=>{}); f(); });
+    v.onerror=()=>{clearTimeout(t);no(new Error('код '+(v.error?v.error.code:'?')+(v.error&&v.error.message?' '+v.error.message:'')));};
+    v.src=src; v.load(); f();
+  });
+  const url=URL.createObjectURL(file);
+  try{ await attach(url); }
+  catch(e1){                                        // у деяких переглядачах blob: заблоковано — пробуємо data:
+    URL.revokeObjectURL(url);
+    const du=await new Promise((ok,no)=>{const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.onerror=()=>no(new Error('читання файлу'));
+      fr.readAsDataURL(file.type?file:new Blob([file],{type:'video/mp4'}));});
+    try{ await attach(du); }catch(e2){ throw new Error('blob: '+e1.message+'; data: '+e2.message); }
+  }
+  const STEP=0.4, n=Math.floor(v.duration/STEP), ev=[]; let black=0;
+  $('status').textContent=`Відео ${v.videoWidth}×${v.videoHeight}, ${v.duration.toFixed(1)} с. Читаю кадри…`;
+  for(let i=0;i<=n;i++){
+    onProg(i,n);
+    await new Promise(ok=>{const t=setTimeout(ok,4000); v.onseeked=()=>{clearTimeout(t);ok();}; v.currentTime=Math.min(i*STEP,Math.max(0,v.duration-0.05));});
+    const cv=toCanvas({naturalWidth:v.videoWidth,naturalHeight:v.videoHeight,_bm:v});
+    const row=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,Math.floor(cv.height*0.6),cv.width,1).data; let sum=0; for(let q=0;q<row.length;q+=4) sum+=row[q]+row[q+1]+row[q+2]; if(sum/(row.length/4*3)<6) black++;
+    const a=analyze(cv);
+    if(a.odds&&!a.rows.length&&a.odds.tab==='total'&&a.odds.line) ev.push({k:'odds',a});
+    else if(a.rows.length&&(a.role==='home'||a.role==='away')) ev.push({k:a.role,a});
+  }
+  v.remove(); window.lastVideoStats=`Відео: кадрів ${n+1}, чорних ${black}, знайдено екранів ${ev.length}.`;
+  return assembleMatches(ev);
+}
+/* кадри → матчі. Порядок у кожному матчі: коефіцієнти → перший список (господарі) → другий (гості).
+   Положення кнопки команди під час анімації вкладок ненадійне, тому список не прив'язуємо до ролі, а беремо за порядком */
+function assembleMatches(ev){
+  const key=r=>r.res+r.top+'-'+r.bot, fin=a=>a.rows.every(r=>Number.isFinite(r.top)&&Number.isFinite(r.bot));
+  const mode=(arr,f)=>{const c={};arr.forEach(x=>c[f(x)]=(c[f(x)]||0)+1);return arr.reduce((b,x)=>c[f(x)]>c[f(b)]?x:b,arr[0]);};
+  const bestRows=fr=>{                                          // кадри від верху списку: перший рядок = найновіша гра
+    const f=fr.filter(fin); if(!f.length) return {rows:fr[0].rows};
+    const anchor=key(f[0].rows[0]), cand=f.filter(a=>key(a.rows[0])===anchor), full=cand.filter(a=>a.rows.length>=NROWS);
+    if(full.length){ const m=mode(full,a=>a.rows.slice(0,NROWS).map(key).join(',')); return {rows:m.rows.slice(0,NROWS)}; }
+    const base=cand.reduce((b,a)=>a.rows.length>b.rows.length?a:b); let acc=base.rows.slice();
+    for(const a of f){ const R=a.rows;                           // склеюємо вікна прокрутки за збігом ≥2 рядків
+      for(let k=Math.min(acc.length,R.length);k>=2;k--) if(acc.slice(-k).every((r,i)=>key(r)===key(R[i]))){acc=acc.concat(R.slice(k));break;} }
+    return {rows:acc};
+  };
+  const nameOf=fr=>{ const h=mode(fr,a=>a.nameH).nameH; return [...fr].reverse().find(a=>a.nameH===h).nameImg; };   // найтиповіша кнопка, не обрізана анімацією
+  /* два вікна одного списку: спільна послідовність ≥60% коротшого (кадри бувають із пропущеним рядком або зсувом прокрутки) */
+  const lcs=(A,B)=>{ const a=A.map(key), b=B.map(key); const d=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));
+    for(let x=1;x<=a.length;x++) for(let y=1;y<=b.length;y++) d[x][y]=a[x-1]===b[y-1]?d[x-1][y-1]+1:Math.max(d[x-1][y],d[x][y-1]);
+    return d[a.length][b.length]; };
+  const ov=(A,B)=>{ const n=Math.min(A.length,B.length); return n>0&&lcs(A,B)>=Math.max(1,Math.ceil(0.6*n)); };
+  const same=(R,P)=>ov(R,P);   // той самий список (перехід/повторний захід)
+  /* послідовні кадри одного типу, а список — ще й тільки поки кадри сумісні між собою (інакше це вже інша вкладка) */
+  const segs=[]; ev.forEach(e=>{ const g=segs[segs.length-1], lf=g&&g.f[g.f.length-1];
+    if(g&&g.k===e.k&&(e.k==='odds'||ov(lf.rows,e.a.rows))) g.f.push(e.a); else segs.push({k:e.k,f:[e.a]}); });
+  const out=[]; let cur=null;
+  const pushCur=()=>{ if(cur&&cur.lists.length) out.push(cur); };
+  for(const g of segs){
+    if(g.k==='odds'){ pushCur(); cur={odds:mode(g.f,a=>[a.odds.line,a.odds.over,a.odds.under].join()).odds,lists:[]}; continue; }
+    if(g.f.length<2) continue;                                    // одиночний кадр = перехід між вкладками
+    const b=bestRows(g.f); b.name=nameOf(g.f);
+    if(!cur) cur={odds:null,lists:[]};
+    const prev=cur.lists[cur.lists.length-1];
+    if(prev&&same(b.rows,prev.rows)){ if(b.rows.length>prev.rows.length){b.name=prev.name; cur.lists[cur.lists.length-1]=b;} continue; }
+    if(cur.lists.length>=2){ pushCur(); cur={odds:null,lists:[]}; }
+    cur.lists.push(b);
+  }
+  pushCur();
+  return out.map(c=>{ const m=newMatch(); if(c.odds&&c.odds.line) applyOdds(m,c.odds);
+    ['home','away'].forEach((k,i)=>{ const b=c.lists[i]; if(b) fillSide(m[k],b.rows,b.name); }); return m; });
+}
+async function handleFiles(files){
+  files=[...files];
+  if(!files.length){ $('status').textContent='Файли не отримано. Спробуйте ще раз.'; return; }
+  window.lastVideoStats=''; $('status').textContent=`Отримано: ${files.map(f=>`${f.name||'файл'} (${f.type||'тип невідомий'}, ${(f.size/1048576).toFixed(1)} МБ)`).join('; ')}. Починаю…`;
+  const coll=new Intl.Collator(undefined,{numeric:true});
+  files.sort((a,b)=>coll.compare(a.name,b.name));
+  const res=[], vm=[];
+  for(let i=0;i<files.length;i++){
+    if(/^video\//.test(files[i].type)||/\.(mp4|mov|m4v|webm)$/i.test(files[i].name)){
+      try{ vm.push(...await videoToResults(files[i],(j,n)=>{$('status').textContent=j<0?'Відкриваю відео…':`Відео: кадр ${j} з ${n}…`;})); }
+      catch(e){ document.querySelectorAll('video').forEach(x=>x.remove()); res.push({rows:[],role:'other',nameImg:null,err:'відео не відкрилось: '+(e&&e.message||'помилка')}); continue; }
+      continue;
+    }
+    $('status').textContent=`Читаю скрін ${i+1} з ${files.length}…`;
+    await new Promise(r=>setTimeout(r,10));
+    try{
+      const img=await loadImg(files[i]);
+      res.push(analyze(toCanvas(img)));
+    }catch(e){res.push({rows:[],role:'other',nameImg:null,err:true});}
+  }
+  const {out,skipped}=groupResults(res);
+  matches.push(...out,...vm);
+  $('status').textContent=`Готово: додано матчів — ${out.length+vm.length}.`+(window.lastVideoStats?' '+window.lastVideoStats:'')+(skipped.length?` Пропущено: ${skipped.join('; ')}.`:'');
+  renderAll();
+}
+async function loadImg(file){
+  if(window.createImageBitmap){
+    try{ const bm=await createImageBitmap(file); return {naturalWidth:bm.width,naturalHeight:bm.height,_bm:bm}; }catch(_){}
+  }
+  return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{URL.revokeObjectURL(u);ok(im);}; im.onerror=no; im.src=u;});
+}
+
+function sideHTML(mi,key,title){
+  const s=matches[mi][key];
+  return `<div class="side"><h3>${title}</h3>
+    ${s.nameImg?`<img class="nameimg" alt="Назва команди зі скріна" src="${s.nameImg}">`:''}
+    ${s.rows.map((r,i)=>`<div class="r">
+      <span class="chip ${r.res}">${{W:'В',D:'Н',L:'П',N:'·'}[r.res]}</span>
+      <input type="number" min="0" inputmode="numeric" class="${Number.isFinite(r.f)?'':'bad'}" data-m="${mi}" data-s="${key}" data-i="${i}" data-k="f" value="${valOf(r.f)}" aria-label="Забито, матч ${i+1}">
+      <span>:</span>
+      <input type="number" min="0" inputmode="numeric" class="${Number.isFinite(r.a)?'':'bad'}" data-m="${mi}" data-s="${key}" data-i="${i}" data-k="a" value="${valOf(r.a)}" aria-label="Пропущено, матч ${i+1}">
+      <span class="warn" id="w-${mi}-${key}-${i}">${esc(r.warn||'')}</span>
+    </div>`).join('')}
+    <div class="pred" id="p-${mi}-${key}"></div></div>`;
+}
+function renderAll(){
+  $('matches').innerHTML = matches.map((m,mi)=>`
+    <div class="card" id="m-${mi}">
+      <div class="mhead">
+        <span class="mnum">Матч ${mi+1}</span>
+        <input class="title" type="text" data-m="${mi}" data-k="name" placeholder="Назви (необов’язково): Господарі — Гості" value="${esc(m.name)}">
+        ${m.lineImg?`<img class="lineimg" alt="лінія зі скріна" title="Так лінія виглядає на скріні" src="${m.lineImg}">`:''}
+        <label class="f" style="flex-direction:row;align-items:center;gap:8px">Лінія
+          <input class="num line ${parseLine(m.line)==null?'need':''}" type="text" inputmode="decimal" autocomplete="off" data-m="${mi}" data-k="line" value="${esc(m.line)}" placeholder="введіть" aria-label="Лінія тоталу"></label>
+        <label class="f" style="flex-direction:row;align-items:center;gap:6px">Кф Over
+          <input class="num odd" type="text" inputmode="decimal" autocomplete="off" data-m="${mi}" data-k="oOver" value="${esc(m.oOver)}" placeholder="—" aria-label="Коефіцієнт Over"></label>
+        <label class="f" style="flex-direction:row;align-items:center;gap:6px">Кф Under
+          <input class="num odd" type="text" inputmode="decimal" autocomplete="off" data-m="${mi}" data-k="oUnder" value="${esc(m.oUnder)}" placeholder="—" aria-label="Коефіцієнт Under"></label>
+        <span class="qline">${['1.5','2','2.5','3','3.5'].map(v=>`<button type="button" data-ql="${v}" data-m="${mi}">${v}</button>`).join('')}</span>
+        <button type="button" data-del="${mi}" aria-label="Видалити матч ${mi+1}">✕</button>
+      </div>
+      <div class="grid">${sideHTML(mi,'home','Господарі (від новішого до старішого)')}${sideHTML(mi,'away','Гості (від новішого до старішого)')}</div>
+      <div id="res-${mi}"></div>
+    </div>`).join('') || '<div class="card empty">Поки що немає матчів. Додайте скріни вище або натисніть «+ Матч вручну».</div>';
+  matches.forEach((_,mi)=>refresh(mi,true));
+  refreshSummary();
+}
+const settings=()=>{ const wv=parseFloat($('wAvg').value);
+  return {drawT:parseFloat($('drawT').value)||0, clamp:$('clamp').checked, w:Number.isFinite(wv)?Math.min(100,Math.max(0,wv))/100:0.7}; };
+/* "2,5" → 2.5; "2.5/3" → 2.75 (азіатська лінія — середнє) */
+function parseLine(str){
+  const t=String(str||'').trim().replace(/,/g,'.').replace(/\s+/g,'');
+  if(!t) return null;
+  const parts=t.split('/').map(Number);
+  if(parts.length>2||parts.some(v=>!Number.isFinite(v))) return null;
+  return parts.length===2 ? (parts[0]+parts[1])/2 : parts[0];
+}
+function calc(m){
+  const {drawT,clamp,w}=settings();
+  const line=parseLine(m.line);
+  return predictRows(m.home.rows,m.away.rows,line,drawT,clamp,w);
+}
+function refresh(mi){
+  const m=matches[mi], r=calc(m), {clamp,w}=settings();
+  const c=v=>v==null?null:(clamp?Math.max(0,v):v);
+  for(const key of ['home','away']){
+    const ser=series(m[key].rows);
+    $(`p-${mi}-${key}`).innerHTML = ser.length>=2
+      ? `<span>Забиті (прогноз): <b>${fmt(c(est(ser.map(x=>x.f),w)))}</b></span><span>Пропущені (прогноз): <b>${fmt(c(est(ser.map(x=>x.a),w)))}</b></span><span>Матчів: <b>${ser.length}</b></span>`
+      : `<span>Потрібно щонайменше 2 матчі</span>`;
+  }
+  const el=$(`res-${mi}`);
+  if(!r.ok){ el.innerHTML=`<div class="note">Для розрахунку потрібно щонайменше 2 заповнені матчі в кожній команді.</div>`; return; }
+  const po=pickOdd(m,r);
+  const pickText = r.hasLine ? `${r.ou} ${r.line}${po!=null?` · кф ${po.toFixed(2)}`:''}` : 'введіть лінію ↑';
+  const bo=bothOdds(m), oddsLine = r.hasLine ? `<div class="s">Over ${bo.over!=null?bo.over.toFixed(2):'—'} · Under ${bo.under!=null?bo.under.toFixed(2):'—'}</div>` : '';
+  el.innerHTML=`<div class="result">
+    <div class="kpi"><div class="k">Очікувані голи · господарі</div><div class="v">${fmt(r.homeExp)}</div></div>
+    <div class="kpi"><div class="k">Очікувані голи · гості</div><div class="v">${fmt(r.awayExp)}</div></div>
+    <div class="kpi ${r.ou||''}"><div class="k">Тотал</div><div class="v">${fmt(r.total)}</div><div class="s">${r.hasLine?`${pickText} (${r.total>r.line?'+':''}${fmt(r.total-r.line)})`:'введіть лінію вгорі ↑'}</div>${oddsLine}</div>
+    <div class="kpi"><div class="k">Переможець</div><div class="v">${r.winner}</div><div class="s">дельта ${r.delta>0?'+':''}${fmt(r.delta)}</div></div></div>`;
+}
+/* коефіцієнт прогнозованої сторони (Over/Under) */
+function oddNum(v){const x=parseFloat(String(v).replace(',','.')); return Number.isFinite(x)&&x>1?x:null;}
+function bothOdds(m){return {over:oddNum(m.oOver),under:oddNum(m.oUnder)};}
+function oddsHTML(m,r){                      // обидві сторони; прогнозована виділена
+  const o=bothOdds(m), f=v=>v!=null?v.toFixed(2):'—';
+  return `<div class="odds2"><div class="${r.ou==='Over'?'on Over':'off'}"><span title="Over">O</span> <b>${f(o.over)}</b></div><div class="${r.ou==='Under'?'on Under':'off'}"><span title="Under">U</span> <b>${f(o.under)}</b></div></div>`;
+}
+function pickOdd(m,r){
+  if(!r.ok||!r.hasLine) return null;
+  const v=parseFloat(String(r.ou==='Over'?m.oOver:m.oUnder).replace(',','.'));
+  return Number.isFinite(v)&&v>1?v:null;
+}
+function sumName(m,i){
+  if(m.name.trim()) return esc(m.name.trim());
+  const h=m.home.nameImg,a=m.away.nameImg;
+  return `<span class="sumnames">${h?`<img alt="господарі" src="${h}">`:''}${a?`<img alt="гості" src="${a}">`:''}${(!h&&!a)?`Матч ${i+1}`:''}</span>`;
+}
+function matchLabel(m,i){return m.name.trim()||`Матч ${i+1}`;}
+function delBtn(i){return `<td style="text-align:right"><button type="button" class="sumdel" data-del="${i}" aria-label="Видалити матч ${i+1}" title="Видалити матч">✕</button></td>`;}
+function refreshSummary(){
+  $('sumCard').style.display = matches.length?'block':'none';
+  $('sumBody').innerHTML = matches.map((m,i)=>{
+    const r=calc(m);
+    if(!r.ok) return `<tr><td>${sumName(m,i)}</td><td colspan="3" style="color:var(--muted)">недостатньо даних</td>${delBtn(i)}</tr>`;
+    return `<tr><td>${sumName(m,i)}</td>
+      <td>${r.hasLine?oddsHTML(m,r):'—'}</td>
+      <td>${r.hasLine?`<span class="pill ${r.ou}">${r.ou} ${r.line}</span>`:'<span class="pill na">—</span>'}</td>
+      <td><b>${r.winner}</b></td>${delBtn(i)}</tr>`;
+  }).join('');
+}
+function refreshAll(){ matches.forEach((_,mi)=>refresh(mi)); refreshSummary(); }
+
+document.addEventListener('input',e=>{
+  const t=e.target; if(t.id==='drawT'||t.id==='clamp'||t.id==='wAvg'){refreshAll();return;}
+  if(t.id==='ah'||t.id==='tot'){renderOsnova();return;}
+  if(t.dataset.m===undefined) return;
+  const m=matches[+t.dataset.m];
+  if(t.dataset.k==='name') m.name=t.value;
+  else if(t.dataset.k==='oOver') m.oOver=t.value;
+  else if(t.dataset.k==='oUnder') m.oUnder=t.value;
+  else if(t.dataset.k==='line'){ m.line=t.value; t.classList.toggle('need',parseLine(t.value)==null); }
+  else {
+    const row=m[t.dataset.s].rows[+t.dataset.i];
+    row[t.dataset.k]=t.value===''?NaN:parseInt(t.value,10);
+    t.classList.toggle('bad',!Number.isFinite(row[t.dataset.k]));
+    row.warn=''; const w=$(`w-${t.dataset.m}-${t.dataset.s}-${t.dataset.i}`); if(w) w.textContent='';
+  }
+  refresh(+t.dataset.m); refreshSummary();
+});
+document.addEventListener('click',e=>{
+  const q=e.target.closest('[data-ql]');
+  if(q){const mi=+q.dataset.m; matches[mi].line=q.dataset.ql;
+    const inp=document.querySelector(`input[data-k="line"][data-m="${mi}"]`); if(inp){inp.value=q.dataset.ql;inp.classList.remove('need');}
+    refresh(mi);refreshSummary();return;}
+  const d=e.target.closest('[data-del]'); if(d){matches.splice(+d.dataset.del,1);renderAll();}
+});
+window.addEventListener('error',e=>{$('status').textContent='Помилка: '+e.message;});
+window.addEventListener('unhandledrejection',e=>{$('status').textContent='Помилка: '+(e.reason&&e.reason.message||e.reason);});
+$('file').addEventListener('change',async e=>{const inp=e.target,fl=[...inp.files];$('status').textContent=fl.length?`Отримано файлів: ${fl.length}…`:'';try{await handleFiles(fl);}finally{inp.value='';}});
+const drop=$('drop');
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('hover');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('hover');}));
+drop.addEventListener('drop',e=>handleFiles(e.dataTransfer.files));
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click();}});
+document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])]; if(f.length) handleFiles(f);});
+$('addManual').onclick=()=>{matches.push(newMatch());renderAll();};
+$('clearAll').onclick=()=>{matches=[];$('status').textContent='';renderAll();};
+$('copyAll').onclick=async e=>{
+  const lines=matches.map((m,i)=>{const r=calc(m);
+    return r.ok?`${matchLabel(m,i)}\t${r.winner}\t${r.hasLine?r.ou+' '+r.line:''}\t${pickOdd(m,r)!=null?pickOdd(m,r).toFixed(2):''}\t${bothOdds(m).over!=null?bothOdds(m).over.toFixed(2):''}\t${bothOdds(m).under!=null?bothOdds(m).under.toFixed(2):''}\t${fmt(r.total)}`:`${matchLabel(m,i)}\t\t\t\t\t\t`;});
+  try{await navigator.clipboard.writeText(lines.join('\n'));e.target.textContent='Скопійовано';}
+  catch(_){e.target.textContent='Не вдалося скопіювати';}
+  setTimeout(()=>e.target.textContent='Копіювати все',1500);
+};
+function renderOsnova(){
+  const ah=parseFloat($('ah').value)||0,t=parseFloat($('tot').value),el=$('osnova');
+  if(!Number.isFinite(t)){el.innerHTML='';return;}
+  const o=osnova(ah,t);
+  el.innerHTML=`<div class="kpi"><div class="k">t1 · Господарі</div><div class="v">${fmt(o.t1)}</div></div><div class="kpi"><div class="k">t2 · Гості</div><div class="v">${fmt(o.t2)}</div></div>`;
+}
+renderAll(); renderOsnova();
+</script>
+</body>
+</html>
